@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Grid Point Creator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: white;
+        }
+        
+        .container {
+            max-width: 950px;
+            width: 100%;
+            background: rgba(0, 0, 20, 0.85);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            padding: 30px;
+            margin-top: 20px;
+            backdrop-filter: blur(5px);
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 8px;
+            color: #fff;
+            text-shadow: 0 0 15px rgba(0, 200, 255, 0.8);
+            background: linear-gradient(to right, #00c6ff, #0072ff, #00c6ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% auto;
+            animation: shine 3s linear infinite;
+        }
+        
+        @keyframes shine {
+            to {
+                background-position: 200% center;
+            }
+        }
+        
+        .subtitle {
+            color: #bbb;
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(30, 30, 60, 0.7);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #00c6ff, #0072ff);
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+            background: linear-gradient(135deg, #00c6ff, #0062e0);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn.export {
+            background: linear-gradient(135deg, #56ab2f, #a8e063);
+        }
+        
+        .btn.export:hover {
+            background: linear-gradient(135deg, #4a9c25, #8fd25f);
+        }
+        
+        .btn.reset {
+            background: linear-gradient(135deg, #ff416c, #ff4b2b);
+        }
+        
+        .btn.reset:hover {
+            background: linear-gradient(135deg, #e03a5f, #e04429);
+        }
+        
+        .btn.new-set {
+            background: linear-gradient(135deg, #8e2de2, #4a00e0);
+        }
+        
+        .btn.new-set:hover {
+            background: linear-gradient(135deg, #7d22d0, #3a00c0);
+        }
+        
+        .btn.link {
+            background: linear-gradient(135deg, #ff8c00, #ff5500);
+        }
+        
+        .btn.link:hover {
+            background: linear-gradient(135deg, #e67e00, #e64d00);
+        }
+        
+        .grid-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1/1;
+            background: rgba(10, 10, 30, 0.95);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 
+                inset 0 0 25px rgba(0, 0, 0, 0.8),
+                0 0 30px rgba(0, 100, 255, 0.3);
+            margin: 0 auto;
+        }
+        
+        #grid {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            z-index: 1;
+        }
+        
+        .grid-cell {
+            border: 1px solid rgba(100, 100, 200, 0.25);
+            transition: background 0.2s;
+        }
+        
+        .grid-cell:hover {
+            background: rgba(100, 150, 255, 0.15);
+        }
+        
+        #grid-background {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            opacity: 0.8;
+            z-index: 2;
+        }
+        
+        #drawing-area {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            z-index: 10;
+        }
+        
+        .point {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #ff296d;
+            border: 2px solid white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 12px rgba(255, 41, 109, 0.9);
+            z-index: 20;
+            transition: transform 0.2s, background 0.3s;
+        }
+        
+        .point:hover {
+            transform: translate(-50%, -50%) scale(1.4);
+            background: #ff0a5c;
+            z-index: 30;
+        }
+        
+        .point.active {
+            background: #41ffca;
+            box-shadow: 0 0 18px rgba(65, 255, 202, 1);
+        }
+        
+        .point.selected {
+            background: #ffd700;
+            box-shadow: 0 0 18px rgba(255, 215, 0, 0.9);
+        }
+        
+        .connection {
+            position: absolute;
+            height: 3px;
+            background: #41ffca;
+            box-shadow: 0 0 10px rgba(65, 255, 202, 0.8);
+            transform-origin: left center;
+            z-index: 15;
+        }
+        
+        .instructions {
+            margin-top: 25px;
+            background: rgba(30, 30, 60, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            line-height: 1.6;
+            font-size: 1.05rem;
+        }
+        
+        .instructions h2 {
+            margin-bottom: 15px;
+            color: #41ffca;
+            font-size: 1.5rem;
+        }
+        
+        .instructions ul {
+            padding-left: 25px;
+        }
+        
+        .instructions li {
+            margin-bottom: 10px;
+            position: relative;
+        }
+        
+        .instructions li:before {
+            content: "•";
+            color: #ff296d;
+            position: absolute;
+            left: -20px;
+            font-size: 1.2rem;
+        }
+        
+        .status {
+            text-align: center;
+            margin: 15px 0;
+            color: #41ffca;
+            font-weight: bold;
+            height: 28px;
+            font-size: 1.1rem;
+        }
+        
+        .set-info {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        
+        .set-tag {
+            padding: 8px 15px;
+            border-radius: 20px;
+            background: rgba(100, 100, 255, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+        }
+        
+        .set-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .mode-indicator {
+            margin-top: 10px;
+            text-align: center;
+            font-weight: bold;
+            padding: 8px;
+            border-radius: 8px;
+            background: rgba(65, 255, 202, 0.2);
+        }
+        
+        @media (max-width: 768px) {
+            .controls {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .btn {
+                padding: 12px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Enhanced Grid Point Creator</h1>
+            <p class="subtitle">Create multiple sets of points and connect them freely</p>
+        </header>
+        
+        <div class="controls">
+            <div class="control-group">
+                <button id="uploadBtn" class="btn">
+                    📁 Upload Background
+                </button>
+                <button id="exportBtn" class="btn export">
+                    💾 Export Points to TXT
+                </button>
+            </div>
+            
+            <div class="control-group">
+                <button id="newSetBtn" class="btn new-set">
+                    🆕 New Point Set
+                </button>
+                <button id="linkBtn" class="btn link">
+                    🔗 Manual Link Mode
+                </button>
+            </div>
+            
+            <div class="control-group">
+                <button id="resetBtn" class="btn reset">
+                    🔄 Reset All Points
+                </button>
+            </div>
+        </div>
+        
+        <div class="status" id="status">Ready to create points. Current set: <span id="currentSetName" style="color:#ff296d">Set 1</span></div>
+        
+        <div class="set-info">
+            <div class="set-tag">
+                <div class="set-color" style="background:#ff296d"></div>
+                <span>Set 1 - Active</span>
+            </div>
+        </div>
+        
+        <div class="grid-container">
+            <div id="grid-background"></div>
+            <div id="grid"></div>
+            <div id="drawing-area"></div>
+        </div>
+        
+        <div class="mode-indicator" id="modeIndicator">Current Mode: <span style="color:#00c6ff">Point Creation</span></div>
+        
+        <div class="instructions">
+            <h2>How to Use:</h2>
+            <ul>
+                <li><strong>Left-click</strong> anywhere on the grid to create points</li>
+                <li><strong>New Point Set</strong> button creates a new independent set of points</li>
+                <li><strong>Manual Link Mode</strong> allows connecting any two points (even across sets)</li>
+                <li><strong>Right-click</strong> on a point to delete it</li>
+                <li>Upload an image to use as the grid background</li>
+                <li>Export all points as x,y coordinates in a text file</li>
+            </ul>
+        </div>
+    </div>
+    
+    <input type="file" id="imageUpload" accept="image/*" class="hidden">
+    <a id="downloadAnchor" class="hidden"></a>
+
+    <script>
+        // DOM elements
+        const grid = document.getElementById('grid');
+        const drawingArea = document.getElementById('drawing-area');
+        const gridBackground = document.getElementById('grid-background');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const imageUpload = document.getElementById('imageUpload');
+        const exportBtn = document.getElementById('exportBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const newSetBtn = document.getElementById('newSetBtn');
+        const linkBtn = document.getElementById('linkBtn');
+        const status = document.getElementById('status');
+        const downloadAnchor = document.getElementById('downloadAnchor');
+        const currentSetName = document.getElementById('currentSetName');
+        const modeIndicator = document.getElementById('modeIndicator');
+        const setInfo = document.querySelector('.set-info');
+        
+        // State variables
+        let points = [];
+        let connections = [];
+        let pointCounter = 0;
+        let connectionCounter = 0;
+        let currentSet = 1;
+        let mode = 'create'; // 'create' or 'link'
+        let selectedPoint = null;
+        const setColors = [
+            '#ff296d', '#41ffca', '#ffd700', '#00c6ff', '#8e2de2', 
+            '#ff8c00', '#56ab2f', '#ff416c', '#8a2be2', '#00d2ff'
+        ];
+        
+        // Create the 10x10 grid
+        function createGrid() {
+            grid.innerHTML = '';
+            for (let i = 0; i < 100; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('grid-cell');
+                grid.appendChild(cell);
+            }
+        }
+        
+        // Create a point at specified coordinates
+        function createPoint(x, y) {
+            // Create point element
+            const point = document.createElement('div');
+            point.classList.add('point');
+            point.dataset.id = pointCounter;
+            point.dataset.set = currentSet;
+            point.style.left = `${x}px`;
+            point.style.top = `${y}px`;
+            point.style.background = setColors[currentSet - 1];
+            point.style.boxShadow = `0 0 12px ${setColors[currentSet - 1]}`;
+            
+            // Add event listeners
+            point.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                deletePoint(point.dataset.id);
+            });
+            
+            point.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (mode === 'link') {
+                    handlePointSelection(point);
+                }
+            });
+            
+            // Add to drawing area
+            drawingArea.appendChild(point);
+            
+            // Store point in state
+            points.push({
+                id: pointCounter,
+                element: point,
+                x: x,
+                y: y,
+                set: currentSet
+            });
+            
+            pointCounter++;
+            updateStatus(`Point created at (${Math.round(x)}, ${Math.round(y)}) in Set ${currentSet}`);
+        }
+        
+        // Handle point selection for linking
+        function handlePointSelection(point) {
+            const pointId = parseInt(point.dataset.id);
+            const pointObj = points.find(p => p.id === pointId);
+            
+            if (!selectedPoint) {
+                // First point selection
+                selectedPoint = pointObj;
+                point.classList.add('selected');
+                updateStatus(`Point selected. Click another point to connect.`);
+            } else if (selectedPoint.id === pointId) {
+                // Clicked the same point - deselect
+                point.classList.remove('selected');
+                selectedPoint = null;
+                updateStatus(`Selection canceled.`);
+            } else {
+                // Create connection between selected points
+                createConnection(selectedPoint, pointObj);
+                
+                // Reset selection
+                document.querySelectorAll('.point').forEach(p => {
+                    p.classList.remove('selected');
+                });
+                selectedPoint = null;
+            }
+        }
+        
+        // Create a connection between two points
+        function createConnection(pointA, pointB) {
+            // Check if connection already exists
+            const exists = connections.some(conn => 
+                (conn.from === pointA.id && conn.to === pointB.id) ||
+                (conn.from === pointB.id && conn.to === pointA.id)
+            );
+            
+            if (exists) {
+                updateStatus(`Connection already exists!`);
+                return;
+            }
+            
+            const dx = pointB.x - pointA.x;
+            const dy = pointB.y - pointA.y;
+            const length = Math.sqrt(dx * dx + dy * dy);
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+            
+            const connection = document.createElement('div');
+            connection.classList.add('connection');
+            connection.dataset.id = connectionCounter;
+            connection.style.width = `${length}px`;
+            connection.style.left = `${pointA.x}px`;
+            connection.style.top = `${pointA.y}px`;
+            connection.style.transform = `rotate(${angle}deg)`;
+            
+            // Use color from first point's set
+            connection.style.background = setColors[pointA.set - 1];
+            connection.style.boxShadow = `0 0 10px ${setColors[pointA.set - 1]}`;
+            
+            drawingArea.appendChild(connection);
+            
+            connections.push({
+                id: connectionCounter,
+                element: connection,
+                from: pointA.id,
+                to: pointB.id,
+                fromSet: pointA.set,
+                toSet: pointB.set
+            });
+            
+            connectionCounter++;
+            updateStatus(`Connected point ${pointA.id} to point ${pointB.id}`);
+        }
+        
+        // Delete a point by ID
+        function deletePoint(pointId) {
+            const pointIndex = points.findIndex(p => p.id == pointId);
+            
+            if (pointIndex === -1) return;
+            
+            // Remove point element
+            points[pointIndex].element.remove();
+            
+            // Remove connections to this point
+            connections = connections.filter(conn => {
+                if (conn.from == pointId || conn.to == pointId) {
+                    conn.element.remove();
+                    return false;
+                }
+                return true;
+            });
+            
+            // Remove point from state
+            points.splice(pointIndex, 1);
+            
+            // Reset selection if needed
+            if (selectedPoint && selectedPoint.id == pointId) {
+                selectedPoint = null;
+            }
+            
+            updateStatus(`Point deleted`);
+        }
+        
+        // Create a new point set
+        function createNewSet() {
+            currentSet++;
+            currentSetName.textContent = `Set ${currentSet}`;
+            currentSetName.style.color = setColors[currentSet - 1];
+            
+            // Add set info tag
+            const setTag = document.createElement('div');
+            setTag.classList.add('set-tag');
+            setTag.innerHTML = `
+                <div class="set-color" style="background:${setColors[currentSet - 1]}"></div>
+                <span>Set ${currentSet} - Active</span>
+            `;
+            setInfo.appendChild(setTag);
+            
+            updateStatus(`Started new point set: Set ${currentSet}`);
+        }
+        
+        // Toggle link mode
+        function toggleLinkMode() {
+            mode = mode === 'create' ? 'link' : 'create';
+            
+            if (mode === 'link') {
+                linkBtn.textContent = '✏️ Point Creation Mode';
+                modeIndicator.innerHTML = 'Current Mode: <span style="color:#ff8c00">Manual Linking</span>';
+                updateStatus(`Manual linking mode enabled. Select two points to connect.`);
+            } else {
+                linkBtn.textContent = '🔗 Manual Link Mode';
+                modeIndicator.innerHTML = 'Current Mode: <span style="color:#00c6ff">Point Creation</span>';
+                updateStatus(`Point creation mode enabled.`);
+            }
+            
+            // Clear any selection
+            if (selectedPoint) {
+                document.querySelectorAll('.point').forEach(p => {
+                    p.classList.remove('selected');
+                });
+                selectedPoint = null;
+            }
+        }
+        
+        // Update status message
+        function updateStatus(message) {
+            status.textContent = message;
+        }
+        
+        // Export points to TXT file
+        function exportPoints() {
+            if (points.length === 0) {
+                updateStatus("No points to export");
+                return;
+            }
+            
+            let content = "x,y,set\n";
+            points.forEach(point => {
+                content += `${Math.round(point.x)},${Math.round(point.y)},${point.set}\n`;
+            });
+            
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            
+            downloadAnchor.href = url;
+            downloadAnchor.download = 'grid_points.txt';
+            downloadAnchor.click();
+            
+            URL.revokeObjectURL(url);
+            
+            updateStatus(`Exported ${points.length} points`);
+        }
+        
+        // Reset all points
+        function resetPoints() {
+            points.forEach(point => point.element.remove());
+            connections.forEach(conn => conn.element.remove());
+            
+            points = [];
+            connections = [];
+            currentSet = 1;
+            currentSetName.textContent = `Set ${currentSet}`;
+            currentSetName.style.color = setColors[0];
+            
+            // Clear set tags
+            setInfo.innerHTML = `
+                <div class="set-tag">
+                    <div class="set-color" style="background:#ff296d"></div>
+                    <span>Set 1 - Active</span>
+                </div>
+            `;
+            
+            // Reset mode
+            mode = 'create';
+            linkBtn.textContent = '🔗 Manual Link Mode';
+            modeIndicator.innerHTML = 'Current Mode: <span style="color:#00c6ff">Point Creation</span>';
+            
+            updateStatus("All points have been reset");
+        }
+        
+        // Handle image upload
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                gridBackground.style.backgroundImage = `url(${event.target.result})`;
+                updateStatus("Background image uploaded");
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // Initialize the application
+        function init() {
+            createGrid();
+            
+            // Event listeners
+            drawingArea.addEventListener('click', (e) => {
+                if (mode === 'create') {
+                    createPoint(e.offsetX, e.offsetY);
+                }
+            });
+            
+            uploadBtn.addEventListener('click', () => {
+                imageUpload.click();
+            });
+            
+            imageUpload.addEventListener('change', handleImageUpload);
+            
+            exportBtn.addEventListener('click', exportPoints);
+            
+            resetBtn.addEventListener('click', resetPoints);
+            
+            newSetBtn.addEventListener('click', createNewSet);
+            
+            linkBtn.addEventListener('click', toggleLinkMode);
+            
+            updateStatus("Click on the grid to create points");
+        }
+        
+        // Start the app
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
